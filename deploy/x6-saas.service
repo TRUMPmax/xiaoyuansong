@@ -1,0 +1,16 @@
+[Unit]
+Description=X6 SaaS Web Application
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/x6_saas
+EnvironmentFile=/opt/x6_saas/.env
+ExecStart=/opt/x6_saas/.venv/bin/uvicorn saas_app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+

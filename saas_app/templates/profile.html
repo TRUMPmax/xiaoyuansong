@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card-grid">
+    <article class="stat-card">
+        <span class="stat-label">当前用户名</span>
+        <strong>{{ current_user.username }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">显示名称</span>
+        <strong>{{ current_user.display_name }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">账号角色</span>
+        <strong>{{ ROLE_LABELS[current_user.role] }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">所属运营商</span>
+        <strong>{{ active_tenant.name if active_tenant else "系统级账号" }}</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>修改密码</h2>
+    <form action="/profile/change-password" method="post" class="panel-form">
+        <label>当前密码</label>
+        <input type="password" name="current_password" required>
+        <label>新密码</label>
+        <input type="password" name="new_password" required>
+        <label>确认新密码</label>
+        <input type="password" name="confirm_password" required>
+        <button type="submit">保存新密码</button>
+    </form>
+</section>
+{% endblock %}
+

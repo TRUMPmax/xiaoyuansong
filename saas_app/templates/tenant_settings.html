@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card-grid">
+    <article class="stat-card">
+        <span class="stat-label">当前租户</span>
+        <strong>{{ active_tenant.name }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">租户编码</span>
+        <strong>{{ active_tenant.code }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">剩余次数</span>
+        <strong>{{ quota_balance.remaining_runs }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">每日自动刷新</span>
+        <strong>{{ quota_balance.daily_reset_amount if quota_balance.daily_reset_amount is not none else "未启用" }}</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>租户设置</h2>
+    <form action="/tenant-settings/update" method="post" class="panel-form">
+        <input type="hidden" name="tenant_id" value="{{ active_tenant.id }}">
+        <label>运营商名称</label>
+        <input type="text" name="name" value="{{ active_tenant.name }}" required>
+        <label>运营商编码</label>
+        <input type="text" name="code" value="{{ active_tenant.code }}" required>
+        <label>每日自动刷新次数</label>
+        <input type="number" name="daily_reset_amount" value="{{ quota_balance.daily_reset_amount if quota_balance.daily_reset_amount is not none else '' }}" placeholder="留空表示不自动刷新">
+        <label class="checkbox-row">
+            <input type="checkbox" name="is_active" {% if active_tenant.is_active %}checked{% endif %}>
+            启用该租户
+        </label>
+        <button type="submit">保存租户设置</button>
+    </form>
+</section>
+
+<section class="panel danger-panel">
+    <h2 class="danger-title">删除当前运营商</h2>
+    <p class="muted">删除后，该运营商的账号、任务、长期文件、归档和次数记录都会一并清除。</p>
+    <form action="/tenant-settings/{{ active_tenant.id }}/delete" method="post" class="panel-form">
+        <label>请输入运营商名称确认删除</label>
+        <input type="text" name="confirm_name" placeholder="{{ active_tenant.name }}" required>
+        <button type="submit" class="danger-btn">删除运营商</button>
+    </form>
+</section>
+{% endblock %}

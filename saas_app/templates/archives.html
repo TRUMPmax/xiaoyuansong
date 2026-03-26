@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>月度归档文件</h2>
+            <p class="muted">查看并下载月度归档文件。</p>
+        </div>
+    </div>
+    {% if monthly_archive_groups %}
+    <div class="archive-list">
+        {% for group in monthly_archive_groups %}
+        <details class="archive-group" {% if loop.first %}open{% endif %}>
+            <summary class="archive-summary">
+                <span>{{ group.label }}</span>
+                <span class="archive-meta">{{ group.file_count }} 个文件</span>
+            </summary>
+            <div class="archive-content">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>文件名</th>
+                            <th>修改时间</th>
+                            <th>文件大小</th>
+                            <th>下载</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in group.files %}
+                        <tr>
+                            <td>{{ item.name }}</td>
+                            <td>{{ item.modified_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                            <td>{{ item.size_label }}</td>
+                            <td><a href="/archives/monthly?path={{ item.relative_path|urlencode }}">下载</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-block">当前租户还没有月度归档文件</div>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>任务文件历史</h2>
+            <p class="muted">查看每次计算对应的输入和输出文件。</p>
+        </div>
+    </div>
+    {% if job_archive_groups %}
+    <div class="archive-list">
+        {% for group in job_archive_groups %}
+        <details class="archive-group">
+            <summary class="archive-summary">
+                <span>{{ group.label }}</span>
+                <span class="archive-meta">任务 #{{ group.job.id }} · {{ STATUS_LABELS[group.job.status] }} · {{ group.file_count }} 个文件</span>
+            </summary>
+            <div class="archive-content">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>类型</th>
+                            <th>输入/输出</th>
+                            <th>文件名</th>
+                            <th>时间</th>
+                            <th>下载</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in group.files %}
+                        <tr>
+                            <td>{{ JOB_FILE_TYPE_LABELS[item.file_type] }}</td>
+                            <td>{{ "输入" if item.category == "input" else "输出" }}</td>
+                            <td>{{ item.original_filename }}</td>
+                            <td>{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                            <td><a href="/job-files/{{ item.id }}/download">下载</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-block">暂无历史任务文件</div>
+    {% endif %}
+</section>
+{% endblock %}

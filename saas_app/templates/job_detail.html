@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>任务详情 #{{ job.id }}</h2>
+            <p class="muted">业务日期：{{ job.business_date }} | 状态：{{ STATUS_LABELS[job.status] }}</p>
+        </div>
+        <div class="table-actions">
+            <a class="ghost-link" href="/jobs">返回任务列表</a>
+            {% if current_user.role == "super_admin" %}
+            <form action="/jobs/{{ job.id }}/delete" method="post" onsubmit="return confirm('确认删除这个任务吗？');">
+                <button type="submit" class="danger-btn">删除任务</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="detail-grid">
+        <article class="detail-card">
+            <span class="stat-label">扣除次数</span>
+            <strong>{{ job.quota_consumed }}</strong>
+        </article>
+        <article class="detail-card">
+            <span class="stat-label">创建时间</span>
+            <strong>{{ job.created_at.strftime("%Y-%m-%d %H:%M") }}</strong>
+        </article>
+        <article class="detail-card">
+            <span class="stat-label">完成时间</span>
+            <strong>{{ job.completed_at.strftime("%Y-%m-%d %H:%M") if job.completed_at else "-" }}</strong>
+        </article>
+    </div>
+
+    {% if job.error_message %}
+    <div class="flash {% if job.status == 'failed' %}flash-error{% else %}flash-info{% endif %}">
+        {{ job.error_message }}
+    </div>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>文件列表</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>类别</th>
+                <th>文件类型</th>
+                <th>文件名</th>
+                <th>生成时间</th>
+                <th>下载</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in job_files %}
+            <tr>
+                <td>{{ "输入" if item.category == "input" else "输出" }}</td>
+                <td>{{ JOB_FILE_TYPE_LABELS[item.file_type] }}</td>
+                <td>{{ item.original_filename }}</td>
+                <td>{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td><a href="/job-files/{{ item.id }}/download">下载</a></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="muted">该任务暂无文件记录</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

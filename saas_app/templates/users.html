@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>账号管理</h2>
+            <p class="muted">管理当前运营商的后台账号。</p>
+        </div>
+    </div>
+
+    <form action="/admin/create-user" method="post" class="panel-form">
+        {% if current_user.role == "super_admin" %}
+        <label>所属运营商</label>
+        <select name="tenant_id" required>
+            {% for tenant in tenants %}
+            <option value="{{ tenant.id }}" {% if active_tenant and tenant.id == active_tenant.id %}selected{% endif %}>{{ tenant.name }}</option>
+            {% endfor %}
+        </select>
+        {% else %}
+        <input type="hidden" name="tenant_id" value="{{ active_tenant.id }}">
+        <label>所属运营商</label>
+        <input type="text" value="{{ active_tenant.name }}" disabled>
+        {% endif %}
+
+        <label>用户名</label>
+        <input type="text" name="username" required>
+        <label>显示名称</label>
+        <input type="text" name="display_name" required>
+        <label>初始密码</label>
+        <input type="text" name="password" required>
+
+        {% if current_user.role == "super_admin" %}
+        <label>账号角色</label>
+        <select name="role">
+            <option value="tenant_admin">运营商管理员</option>
+            <option value="operator">普通操作员</option>
+        </select>
+        {% else %}
+        <input type="hidden" name="role" value="operator">
+        <label>账号角色</label>
+        <input type="text" value="普通操作员" disabled>
+        {% endif %}
+
+        <button type="submit">创建账号</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>当前租户账号列表</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>用户名</th>
+                <th>显示名称</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>重置密码</th>
+                <th>启停</th>
+                {% if current_user.role == "super_admin" %}
+                <th>删除</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in managed_users %}
+            <tr>
+                <td>{{ item.username }}</td>
+                <td>{{ item.display_name }}</td>
+                <td>{{ ROLE_LABELS[item.role] }}</td>
+                <td>{% if item.is_active %}<span class="tag tag-success">启用中</span>{% else %}<span class="tag">已停用</span>{% endif %}</td>
+                <td>{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td>
+                    <form action="/users/{{ item.id }}/reset-password" method="post" class="action-row">
+                        <input type="text" name="new_password" placeholder="输入新密码" required>
+                        <button type="submit">重置</button>
+                    </form>
+                </td>
+                <td>
+                    {% if item.id == current_user.id %}
+                    <span class="muted">当前登录账号</span>
+                    {% else %}
+                    <form action="/users/{{ item.id }}/toggle-active" method="post">
+                        <button type="submit">{{ "停用" if item.is_active else "启用" }}</button>
+                    </form>
+                    {% endif %}
+                </td>
+                {% if current_user.role == "super_admin" %}
+                <td>
+                    <form action="/users/{{ item.id }}/delete" method="post" onsubmit="return confirm('确认删除这个账号吗？');">
+                        <button type="submit" class="danger-btn">删除</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="{% if current_user.role == 'super_admin' %}8{% else %}7{% endif %}" class="muted">当前租户还没有下属账号</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

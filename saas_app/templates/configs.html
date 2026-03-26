@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>长期文件管理</h2>
+            <p class="muted">维护当前运营商使用的长期基础文件。</p>
+        </div>
+    </div>
+
+    {% if active_tenant %}
+    <form action="/configs/upload" method="post" enctype="multipart/form-data" class="panel-form">
+        <label>文件类型</label>
+        <select name="file_type" required>
+            {% for file_type, label in FILE_TYPE_LABELS.items() %}
+            <option value="{{ file_type }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+        <label>选择文件</label>
+        <input type="file" name="upload" required>
+        <label class="checkbox-row">
+            <input type="checkbox" name="activate" checked>
+            上传后立即启用这个版本
+        </label>
+        <button type="submit">上传长期文件</button>
+    </form>
+    {% else %}
+    <p class="muted">请先创建并选择一个运营商。</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>版本列表</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>文件类型</th>
+                <th>版本</th>
+                <th>原始文件名</th>
+                <th>状态</th>
+                <th>上传时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in configs %}
+            <tr>
+                <td>{{ FILE_TYPE_LABELS[item.file_type] }}</td>
+                <td>V{{ item.version_no }}</td>
+                <td>{{ item.original_filename }}</td>
+                <td>{% if item.is_active %}<span class="tag tag-success">启用中</span>{% else %}<span class="tag">历史版本</span>{% endif %}</td>
+                <td>{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td class="action-row">
+                    <a href="/configs/{{ item.id }}/download">下载</a>
+                    {% if not item.is_active %}
+                    <form action="/configs/{{ item.id }}/activate" method="post">
+                        <button type="submit" class="link-btn">设为启用</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="muted">当前还没有长期文件版本</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

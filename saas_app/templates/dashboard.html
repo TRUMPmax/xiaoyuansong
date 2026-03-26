@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if not active_tenant and current_user.role == "super_admin" %}
+<section class="panel">
+    <h2>先创建一个运营商</h2>
+    <p class="muted">当前还没有运营商，请先创建后再上传文件和执行计算。</p>
+</section>
+{% endif %}
+
+<section class="card-grid">
+    <article class="stat-card">
+        <span class="stat-label">当前运营商</span>
+        <strong>{{ active_tenant.name if active_tenant else "未选择" }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">剩余计算次数</span>
+        <strong>{{ quota_balance.remaining_runs if quota_balance else "-" }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">已启用长期文件</span>
+        <strong>{{ active_config_map|length }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">最近任务数</span>
+        <strong>{{ jobs|length }}</strong>
+    </article>
+</section>
+
+{% if active_tenant %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>当前启用的长期文件</h2>
+            <p class="muted">这里显示当前生效的长期文件版本。</p>
+        </div>
+        <a class="ghost-link" href="/configs">管理文件</a>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>文件类型</th>
+                <th>当前版本</th>
+                <th>原始文件名</th>
+                <th>上传时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for file_type, label in FILE_TYPE_LABELS.items() %}
+            <tr>
+                <td>{{ label }}</td>
+                {% if active_config_map.get(file_type) %}
+                <td>V{{ active_config_map[file_type].version_no }}</td>
+                <td>{{ active_config_map[file_type].original_filename }}</td>
+                <td>{{ active_config_map[file_type].created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                {% else %}
+                <td colspan="3" class="muted">尚未上传或启用</td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>最近计算任务</h2>
+            <p class="muted">可查看任务状态并下载结果文件。</p>
+        </div>
+        <a class="ghost-link" href="/jobs">进入任务页</a>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>业务日期</th>
+                <th>状态</th>
+                <th>扣次</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.business_date }}</td>
+                <td><span class="status status-{{ job.status }}">{{ STATUS_LABELS[job.status] }}</span></td>
+                <td>{{ job.quota_consumed }}</td>
+                <td>{{ job.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td><a href="/jobs/{{ job.id }}">查看</a></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="muted">暂无任务记录</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+{% if current_user.role == "super_admin" %}
+<section class="admin-grid">
+    <article class="panel">
+        <h2>创建运营商</h2>
+        <form action="/admin/create-tenant" method="post" class="panel-form">
+            <label>运营商名称</label>
+            <input type="text" name="name" placeholder="例如：杭州某配送公司" required>
+            <label>运营商编码</label>
+            <input type="text" name="code" placeholder="留空则自动生成">
+            <label>初始次数</label>
+            <input type="number" name="initial_quota" value="0">
+            <label>每日自动刷新次数</label>
+            <input type="number" name="daily_reset_amount" placeholder="留空表示不自动刷新">
+            <button type="submit">创建运营商</button>
+        </form>
+    </article>
+
+    <article class="panel">
+        <h2>创建账号</h2>
+        <form action="/admin/create-user" method="post" class="panel-form">
+            <label>所属运营商</label>
+            <select name="tenant_id" required>
+                {% for tenant in tenants %}
+                <option value="{{ tenant.id }}" {% if active_tenant and tenant.id == active_tenant.id %}selected{% endif %}>{{ tenant.name }}</option>
+                {% endfor %}
+            </select>
+            <label>用户名</label>
+            <input type="text" name="username" required>
+            <label>显示名称</label>
+            <input type="text" name="display_name" required>
+            <label>密码</label>
+            <input type="text" name="password" required>
+            <label>角色</label>
+            <select name="role">
+                <option value="tenant_admin">运营商管理员</option>
+                <option value="operator">普通操作员</option>
+            </select>
+            <button type="submit">创建账号</button>
+        </form>
+    </article>
+
+    <article class="panel">
+        <h2>调整次数</h2>
+        <form action="/admin/adjust-quota" method="post" class="panel-form">
+            <label>所属运营商</label>
+            <select name="tenant_id" required>
+                {% for tenant in tenants %}
+                <option value="{{ tenant.id }}" {% if active_tenant and tenant.id == active_tenant.id %}selected{% endif %}>{{ tenant.name }}</option>
+                {% endfor %}
+            </select>
+            <label>调整值</label>
+            <input type="number" name="delta" placeholder="正数增加，负数扣减" required>
+            <label>备注</label>
+            <input type="text" name="note" placeholder="例如：首月赠送 50 次">
+            <button type="submit">提交调整</button>
+        </form>
+    </article>
+</section>
+
+<section class="panel">
+    <h2>当前运营商账号</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>用户名</th>
+                <th>显示名称</th>
+                <th>角色</th>
+                <th>创建时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tenant_user in tenant_users %}
+            <tr>
+                <td>{{ tenant_user.username }}</td>
+                <td>{{ tenant_user.display_name }}</td>
+                <td>{{ ROLE_LABELS[tenant_user.role] }}</td>
+                <td>{{ tenant_user.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="muted">当前运营商还没有下属账号</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+{% endblock %}

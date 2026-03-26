@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>每日计算</h2>
+            <p class="muted">上传当日文件后即可开始计算。</p>
+        </div>
+    </div>
+
+    {% if active_tenant %}
+    <form action="/jobs/run" method="post" enctype="multipart/form-data" class="panel-form">
+        <label>业务日期</label>
+        <input type="date" name="business_date" required>
+        <label>饿了么订单表</label>
+        <input type="file" name="ele_orders" required>
+        <label>美团订单表</label>
+        <input type="file" name="meituan_orders" required>
+        <label>排班薪资表</label>
+        <input type="file" name="schedule_file" required>
+        <button type="submit" class="primary-btn">开始计算</button>
+    </form>
+    {% else %}
+    <p class="muted">请先创建并选择一个运营商。</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>任务记录</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>业务日期</th>
+                <th>状态</th>
+                <th>扣次</th>
+                <th>开始时间</th>
+                <th>完成时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.business_date }}</td>
+                <td><span class="status status-{{ job.status }}">{{ STATUS_LABELS[job.status] }}</span></td>
+                <td>{{ job.quota_consumed }}</td>
+                <td>{{ job.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                <td>{{ job.completed_at.strftime("%Y-%m-%d %H:%M") if job.completed_at else "-" }}</td>
+                <td class="table-actions">
+                    <a href="/jobs/{{ job.id }}">详情</a>
+                    {% if current_user.role == "super_admin" %}
+                    <form action="/jobs/{{ job.id }}/delete" method="post" onsubmit="return confirm('确认删除这个任务吗？');">
+                        <button type="submit" class="danger-btn">删除</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="muted">暂无任务记录</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
